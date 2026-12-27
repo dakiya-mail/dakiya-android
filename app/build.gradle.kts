@@ -107,7 +107,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:5.5.1")
     // Screen tests: each screen drawn, light and dark, so one that cannot even open fails here and not on a phone.
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation(composeBom)
