@@ -91,7 +91,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
     // Draws senders' logos (BIMI), which are SVG; Android has no SVG decoder of its own.
     implementation("com.caverock:androidsvg-aar:1.4")
