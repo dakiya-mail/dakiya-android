@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0B0C</color>
+    <color name="icon_bg">#0B0B0C</color>
+    <color name="icon_fg">#EDEDEE</color>
+    <!-- The inbox widget, in the app's light (Paper) and dark (Graphite) colours. -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#161617</color>
+    <color name="widget_text3">#6C6C73</color>
+    <color name="widget_line">#E8E8E5</color>
+</resources>

@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+*.keystore
+*.jks
+keystore.properties
+# The app takes Firebase's settings from the server it signs in to
+google-services.json
+.kotlin/
+.idea/

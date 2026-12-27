@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the plain activity the screen tests draw screens in, of the kind the app's own is (fingerprint
+     sign-in needs one). Release builds have nothing of it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="androidx.fragment.app.FragmentActivity" android:exported="false" />
+    </application>
+</manifest>

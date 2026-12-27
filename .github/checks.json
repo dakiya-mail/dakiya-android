@@ -1,0 +1,17 @@
+{
+  "about": "The checks run on GitHub, one job each. A test class belongs to the check with the longest entry its name starts with (its package under email.dakiya.android); one that no entry names runs in the check marked 'rest'. 'needs' is what its job installs first: the server's repository beside this one (server). See .github/CHECKS.md.",
+  "apps": { "android": { "label": "Android app", "dir": "." } },
+  "android": [
+    { "id": "general", "name": "General", "rest": true, "tests": [] },
+    { "id": "screens", "name": "Every screen, light and dark", "tests": ["ui.ScreensTest"] },
+    { "id": "api", "name": "Talking to the server, sign-in", "tests": ["api.", "data.GoogleSignInTest", "data.RolesTest", "ui.SignUpTest"] },
+    { "id": "list", "name": "Mail list and actions", "tests": ["ui.list.", "ui.ListRowTest", "ui.LaterTest", "data.ActionQueueTest", "data.FoldersTest"] },
+    { "id": "reading", "name": "Reading and writing mail", "tests": [
+      "ui.message.", "ui.ComposeAndBodyTest", "ui.MailExtrasTest", "ui.MentionsTest", "ui.RichFormattingTest", "ui.SharingTest", "ui.TemplateFillTest", "ui.PictureBackingTest", "data.DraftsListTest", "data.SenderPictureTest", "data.FileNamesTest" ] },
+    { "id": "offline", "name": "Offline reading and search", "tests": ["data.OfflineReadingTest", "data.OfflineSearchTest"] },
+    { "id": "calendar", "name": "Calendar and contacts", "tests": ["ui.calendar.", "ui.contacts.", "ui.CalendarAndContactsTest", "ui.CalendarGroupsTest", "ui.CalendarViewsTest", "data.RecurrenceTest"] },
+    { "id": "settings", "name": "Settings", "tests": ["ui.settings."] },
+    { "id": "server", "name": "Works with the server", "needs": "server", "tests": ["i18n.ServerWordsTest"] },
+    { "id": "languages", "name": "Languages: French, Hindi, Punjabi", "tests": ["i18n.", "ui.TypedWhenLanguagesTest", "ui.ColourNamesTest"] }
+  ]
+}

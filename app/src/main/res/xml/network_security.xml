@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mail and the sign-in travel over https, unless the person chose http:// for a server of their own on the sign-in screen,
+     which warns them. The app connects to that one server and nothing else, so http is only ever used by that choice. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

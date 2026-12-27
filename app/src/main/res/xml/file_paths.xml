@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="attachments" path="attachments/" />
+    <!-- Attachments kept for reading offline. -->
+    <files-path name="offline-files" path="message-files/" />
+</paths>

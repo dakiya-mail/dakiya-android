@@ -1,0 +1,202 @@
+# Every check of Dakiya for Android, one job for each part of it, so a pull request shows which part broke.
+# What the jobs are is in .github/checks.json; how to add one, in .github/CHECKS.md.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Code from a pull request runs here: it may read this repository and nothing more, and is given no secrets.
+permissions:
+  contents: read
+
+# A newer push to a pull request stops the checks of the older one; on main each commit is checked to the end.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+  CHECK_RESULTS: ${{ github.workspace }}/check-results
+
+jobs:
+  plan:
+    name: List the checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - id: plan
+        name: Share the tests out between the checks
+        run: node scripts/checks.mjs plan
+
+  # One job downloads what the others build with, and keeps it for them: ten asking at once are refused as too many.
+  libraries:
+    name: Fetch the libraries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      androids: ${{ steps.androids.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Named after what decides it, Robolectric's version and the Androids asked for, so a release keeps the copy it has.
+      - id: androids
+        name: Name the Androids the tests run on
+        env:
+          ASKED: ${{ hashFiles('app/src/test/java/email/dakiya/android/TestAndroidsTest.kt') }}
+        run: |
+          version=$(sed -n 's/.*"org\.robolectric:robolectric:\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          echo "key=test-androids-$version-$ASKED" >> "$GITHUB_OUTPUT"
+      - id: java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      # On its own and more than once: a download server that is busy is not a fault of the change being checked.
+      - name: Fetch the libraries
+        if: steps.java.outputs.cache-hit != 'true'
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew fetchLibraries && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      # Building brings the build tools too. A change that does not build fails in the checks below, not here.
+      - name: Fetch the build tools
+        if: steps.java.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: ./gradlew assembleRelease compileDebugUnitTestSources --continue
+      - id: kept
+        name: Look for the Androids the tests run on
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/.m2/repository, key: '${{ steps.androids.outputs.key }}' }
+      # Kept only when all of them came. Without them the checks below still run, each fetching its own.
+      - id: fetched
+        name: Fetch the Androids the tests run on
+        if: steps.kept.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          ./gradlew compileDebugUnitTestSources
+          for wait in 30 60 120 0; do
+            ./gradlew testDebugUnitTest --tests email.dakiya.android.TestAndroidsTest && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Keep them for the next runs
+        if: steps.fetched.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/.m2/repository, key: '${{ steps.androids.outputs.key }}' }
+
+  android:
+    name: ${{ matrix.check.name }}
+    needs: [plan, libraries]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(needs.plan.outputs.android) }}
+    env:
+      DAKIYA_SERVER: ${{ github.workspace }}/dakiya-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - name: Get the server, to compare with
+        if: matrix.check.needs == 'server'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: '${{ github.repository_owner }}/dakiya', path: dakiya-server, persist-credentials: false }
+      - name: Get the Androids the tests run on
+        if: needs.libraries.outputs.androids != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/.m2/repository, key: '${{ needs.libraries.outputs.androids }}' }
+      - name: Fetch the libraries
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew fetchLibraries && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Test
+        run: node scripts/checks.mjs run android ${{ matrix.check.id }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'result-android-${{ matrix.check.id }}', path: check-results, retention-days: 7, if-no-files-found: ignore }
+
+  # The same comparison as the server's own check "Works with the phone app", with the app as this change leaves it.
+  contract:
+    name: Asks the server only for what it has
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DAKIYA_ANDROID: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the server, to compare with
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: '${{ github.repository_owner }}/dakiya', path: dakiya-server, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm, cache-dependency-path: dakiya-server/package-lock.json }
+      - run: npm ci --ignore-scripts
+        working-directory: dakiya-server
+      - name: Test
+        working-directory: dakiya-server
+        run: node scripts/checks.mjs run server phone
+
+  apk:
+    name: Build the app
+    needs: libraries
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - name: Fetch the libraries
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew fetchLibraries && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      # Signed as a debug build: the release key is never here.
+      - name: Build the app as it is released
+        run: ./gradlew assembleRelease
+
+  # The one to require before merging (Settings, Branches): it passes only when every other did, however many there are.
+  all:
+    name: All checks
+    if: always()
+    needs: [plan, libraries, android, contract, apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'result-*', path: results }
+      - name: One table of everything
+        run: node scripts/checks.mjs report results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PLAN_android: ${{ needs.plan.outputs.android }}
+          NAME_plan: List the checks
+          NAME_libraries: Fetch the libraries
+          NAME_contract: Asks the server only for what it has
+          NAME_apk: Build the app

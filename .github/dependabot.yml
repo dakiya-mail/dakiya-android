@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    # A release is a week old before it is proposed: a tampered one is usually found by then.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    # A release is a week old before it is proposed: a tampered one is usually found by then.
+    cooldown:
+      default-days: 7
