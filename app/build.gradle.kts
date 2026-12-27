@@ -98,7 +98,7 @@ dependencies {
     // Reads an email's HTML as a browser does, to take out what must not reach the page (ui/message/SafeMail.kt).
     implementation("org.jsoup:jsoup:1.24.1")
     // Wakes the app for notifications while it is closed. Started with the server's Firebase project, so no google-services.json.
-    implementation("com.google.firebase:firebase-messaging:24.0.3")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     // Signing in again with a fingerprint or face: the password is kept behind a key only they unlock.
     implementation("androidx.biometric:biometric:1.1.0")
     // Fills the mail kept for reading offline in the background, on Wi-Fi and with the battery not low.
